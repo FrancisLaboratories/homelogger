@@ -1,7 +1,7 @@
 import React, { useContext, useState, type ChangeEvent } from "react";
 import { Alert, Button, Modal } from "react-bootstrap";
 
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import { ImportContext } from "@/context/ImportContext";
 import { useCurrency } from "@/context/useCurrency";
 
@@ -72,10 +72,10 @@ const SettingsPage: React.FC = () => {
       );
       setResultIsSuccess(true);
       setSelectedFile(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
       setResultMessage(
-        `Error importing backup: ${err.message || "See console for details."}`,
+        `Error importing backup: ${err instanceof Error ? err.message : String(err)}`,
       );
       setResultIsSuccess(false);
     } finally {

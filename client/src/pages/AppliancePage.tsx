@@ -9,7 +9,7 @@ import DocumentationSection from "@/components/DocumentationSection";
 import TasksSection from "@/components/TasksSection";
 import NotesSection from "@/components/NotesSection";
 import EditApplianceModal from "@/components/EditApplianceModal";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import { useCurrency } from "@/context/useCurrency";
 import { formatCurrency } from "@/utils/currency";
 

@@ -7,7 +7,8 @@ import React, {
 } from "react";
 import { Button, Form, ListGroup } from "react-bootstrap";
 import "bootstrap-icons/font/bootstrap-icons.css";
-import { DemoContext, SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
+import { DemoContext } from "@/context/DemoContextValue";
 import type { Task } from "./TasksSection";
 import TaskItem from "./TaskItem";
 import AddTaskModal from "./AddTaskModal";
@@ -51,10 +52,14 @@ function addDays(date: Date, days: number): Date {
   return d;
 }
 
-function isBeforeToday(dueDate: string): boolean {
+function isBeforeToday(dueDate: string, today: Date): boolean {
+  return new Date(dueDate + "T00:00:00") < today;
+}
+
+function getTodayStart(): Date {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  return new Date(dueDate + "T00:00:00") < today;
+  return today;
 }
 
 function getCookie(name: string): string | null {
@@ -121,14 +126,13 @@ const TasksDashboard: React.FC = () => {
     if (isDemoResolved && !isDemo) setCookie(name, value);
   };
 
-  const fetchTasks = useCallback(async () => {
+  const loadDashboardData = useCallback(async () => {
     try {
       const res = await fetch(
         `${SERVER_URL}/task/dashboard?includeCompleted=true`,
       );
-      if (!res.ok) return;
+      if (!res.ok) return null;
       const data: Task[] = await res.json();
-      setTasks(data);
 
       const applianceIds = Array.from(
         new Set(
@@ -148,15 +152,34 @@ const TasksDashboard: React.FC = () => {
           }
         }),
       );
-      setApplianceNames(nameMap);
+      return { tasks: data, applianceNames: nameMap };
     } catch (e) {
       console.error("Error fetching dashboard tasks:", e);
+      return null;
     }
   }, []);
 
+  const fetchTasks = useCallback(async () => {
+    const data = await loadDashboardData();
+    if (!data) return;
+    setTasks(data.tasks);
+    setApplianceNames(data.applianceNames);
+  }, [loadDashboardData]);
+
   useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+    let cancelled = false;
+    const load = async () => {
+      const data = await loadDashboardData();
+      if (data && !cancelled) {
+        setTasks(data.tasks);
+        setApplianceNames(data.applianceNames);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadDashboardData]);
 
   const handleComplete = (updated: Task) => {
     setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
@@ -225,8 +248,19 @@ const TasksDashboard: React.FC = () => {
     return result;
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const [today, setToday] = useState(getTodayStart);
+
+  useEffect(() => {
+    const now = new Date();
+    const nextDay = new Date(now);
+    nextDay.setHours(24, 0, 0, 0);
+    const timeout = window.setTimeout(
+      () => setToday(getTodayStart()),
+      nextDay.getTime() - now.getTime(),
+    );
+    return () => window.clearTimeout(timeout);
+  }, [today]);
+
   const in7 = addDays(today, 7);
   const in30 = addDays(today, 30);
 
@@ -237,7 +271,7 @@ const TasksDashboard: React.FC = () => {
       label: "Overdue",
       headerClass: "text-danger",
       tasks: applySort(
-        filtered.filter((t) => t.dueDate && isBeforeToday(t.dueDate)),
+        filtered.filter((t) => t.dueDate && isBeforeToday(t.dueDate, today)),
         sortOption,
       ),
     },

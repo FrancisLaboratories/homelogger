@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import { useCurrency } from "@/context/useCurrency";
 import CurrencyInput from "@/components/CurrencyInput";
 
@@ -33,7 +33,7 @@ interface EditApplianceModalProps {
 
 const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
   show,
-  handleClose,
+  handleClose: onClose,
   handleSave,
   appliance,
 }) => {
@@ -47,18 +47,21 @@ const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
   const [location, setLocation] = useState(appliance.location);
   const [type, setType] = useState(appliance.type);
 
-  useEffect(() => {
-    if (show) {
-      setApplianceName(appliance.applianceName);
-      setManufacturer(appliance.manufacturer);
-      setModelNumber(appliance.modelNumber);
-      setSerialNumber(appliance.serialNumber);
-      setYearPurchased(appliance.yearPurchased);
-      setPurchasePrice(appliance.purchasePrice);
-      setLocation(appliance.location);
-      setType(appliance.type);
-    }
-  }, [show, appliance]);
+  const resetFields = (source: EditApplianceModalProps["appliance"]) => {
+    setApplianceName(source.applianceName);
+    setManufacturer(source.manufacturer);
+    setModelNumber(source.modelNumber);
+    setSerialNumber(source.serialNumber);
+    setYearPurchased(source.yearPurchased);
+    setPurchasePrice(source.purchasePrice);
+    setLocation(source.location);
+    setType(source.type);
+  };
+
+  const handleClose = () => {
+    resetFields(appliance);
+    onClose();
+  };
 
   const handleSubmit = async () => {
     const updatedAppliance = {
@@ -101,7 +104,8 @@ const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
         savedAppliance.location,
         savedAppliance.type,
       );
-      handleClose();
+      resetFields(savedAppliance);
+      onClose();
     } catch (error) {
       console.error("Error updating appliance:", error);
     }

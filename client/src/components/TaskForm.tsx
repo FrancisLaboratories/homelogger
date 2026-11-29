@@ -3,8 +3,7 @@ import { useCurrency } from "@/context/useCurrency";
 import { Form } from "react-bootstrap";
 import CurrencyInput from "@/components/CurrencyInput";
 
-export const PRIORITY_OPTIONS = ["", "low", "medium", "high", "critical"];
-export const UNIT_OPTIONS = ["days", "weeks", "months", "years"];
+const UNIT_OPTIONS = ["days", "weeks", "months", "years"];
 
 interface TaskFormProps {
   label: string;

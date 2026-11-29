@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Button, Modal } from "react-bootstrap";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import type { Task } from "./TasksSection";
 import TaskForm from "./TaskForm";
 import { validateTaskValues, buildTaskBody } from "./taskHelpers";
@@ -17,7 +17,7 @@ interface AddTaskModalProps {
 
 const AddTaskModal: React.FC<AddTaskModalProps> = ({
   show,
-  onHide,
+  onHide: onClose,
   onAdd,
   applianceId,
   spaceType,
@@ -36,23 +36,20 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({
   const [errors, setErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (show) {
-      setQuickMode(!startDetailed);
-    } else {
-      setLabel("");
-      setNotes("");
-      setPriority("");
-      setDueDate("");
-      setEstimatedCost("");
-      setIsRecurring(false);
-      setRecurrenceInterval(1);
-      setRecurrenceUnit("months");
-      setRecurrenceMode("completion_date");
-      setErrors([]);
-      setQuickMode(!startDetailed);
-    }
-  }, [show]);
+  const handleClose = () => {
+    setLabel("");
+    setNotes("");
+    setPriority("");
+    setDueDate("");
+    setEstimatedCost("");
+    setIsRecurring(false);
+    setRecurrenceInterval(1);
+    setRecurrenceUnit("months");
+    setRecurrenceMode("completion_date");
+    setErrors([]);
+    setQuickMode(!startDetailed);
+    onClose();
+  };
 
   const handleSubmit = async () => {
     const vals: TaskFormValues = {
@@ -89,7 +86,7 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({
       if (!res.ok) throw new Error(await res.text());
       const created: Task = await res.json();
       onAdd(created);
-      onHide();
+      handleClose();
     } catch (e) {
       setErrors([String(e)]);
     } finally {
@@ -98,7 +95,7 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({
   };
 
   return (
-    <Modal show={show} onHide={onHide}>
+    <Modal show={show} onHide={handleClose}>
       <Modal.Header closeButton>
         <Modal.Title>Add Task</Modal.Title>
       </Modal.Header>
@@ -130,7 +127,7 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({
         />
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>
+        <Button variant="secondary" onClick={handleClose}>
           Cancel
         </Button>
         <Button variant="primary" onClick={handleSubmit} disabled={submitting}>

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Badge, Button, ListGroup } from "react-bootstrap";
 import { Link } from "react-router";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import type { Task } from "./TasksSection";
 import CompleteTaskModal from "./CompleteTaskModal";
 import EditTaskModal from "./EditTaskModal";

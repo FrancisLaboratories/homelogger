@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Card, Table } from "react-bootstrap";
 import "bootstrap-icons/font/bootstrap-icons.css";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import AddMaintenanceModal from "@/components/AddMaintenanceModal";
 import ShowMaintenanceModal from "@/components/ShowMaintenanceModal";
 import { useCurrency } from "@/context/useCurrency";

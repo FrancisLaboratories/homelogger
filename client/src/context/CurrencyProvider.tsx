@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { SERVER_URL } from "./DemoContext";
+import { SERVER_URL } from "@/config";
 import { CurrencyContext } from "./CurrencyContext";
 
 export const CurrencyProvider = ({ children }: { children: ReactNode }) => {

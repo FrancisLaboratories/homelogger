@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Button, Form, ListGroup } from "react-bootstrap";
 import "bootstrap-icons/font/bootstrap-icons.css";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import TaskItem from "./TaskItem";
 import AddTaskModal from "./AddTaskModal";
 
@@ -57,6 +57,28 @@ function isFilterOption(val: string): val is FilterOption {
   return FILTER_OPTIONS.includes(val as FilterOption);
 }
 
+function getSavedSortOption(): SortOption {
+  try {
+    const savedSort = localStorage.getItem("homelogger_tasks_sort");
+    return savedSort && isSortOption(savedSort) ? savedSort : "due_asc";
+  } catch (err) {
+    console.warn("TasksSection: failed to read sort option", err);
+    return "due_asc";
+  }
+}
+
+function getSavedFilterOption(): FilterOption {
+  try {
+    const savedFilter = localStorage.getItem("homelogger_tasks_filter");
+    return savedFilter && isFilterOption(savedFilter)
+      ? savedFilter
+      : "upcoming";
+  } catch (err) {
+    console.warn("TasksSection: failed to read filter option", err);
+    return "upcoming";
+  }
+}
+
 const PRIORITY_ORDER: Record<string, number> = {
   critical: 0,
   high: 1,
@@ -82,25 +104,14 @@ const TasksSection: React.FC<TasksSectionProps> = ({
   spaceType,
 }) => {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [sortOption, setSortOption] = useState<SortOption>("due_asc");
-  const [filterOption, setFilterOption] = useState<FilterOption>("upcoming");
+  const [sortOption, setSortOption] = useState<SortOption>(getSavedSortOption);
+  const [filterOption, setFilterOption] =
+    useState<FilterOption>(getSavedFilterOption);
   const [quickLabel, setQuickLabel] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showAddDetailed, setShowAddDetailed] = useState(false);
 
-  useEffect(() => {
-    try {
-      const savedSort = localStorage.getItem("homelogger_tasks_sort");
-      const savedFilter = localStorage.getItem("homelogger_tasks_filter");
-      if (savedSort && isSortOption(savedSort)) setSortOption(savedSort);
-      if (savedFilter && isFilterOption(savedFilter))
-        setFilterOption(savedFilter);
-    } catch (err) {
-      console.warn("TasksSection: failed to read localStorage", err);
-    }
-  }, []);
-
-  const fetchTasks = useCallback(async () => {
+  const loadTasks = useCallback(async () => {
     const params = new URLSearchParams();
     if (applianceId) params.set("applianceId", String(applianceId));
     else if (spaceType) params.set("spaceType", spaceType);
@@ -109,15 +120,29 @@ const TasksSection: React.FC<TasksSectionProps> = ({
     try {
       const res = await fetch(`${SERVER_URL}/task?${params}`);
       const data: Task[] = await res.json();
-      setTasks(data);
+      return data;
     } catch (e) {
       console.error("Error fetching tasks:", e);
+      return null;
     }
   }, [applianceId, spaceType]);
 
+  const fetchTasks = useCallback(async () => {
+    const data = await loadTasks();
+    if (data) setTasks(data);
+  }, [loadTasks]);
+
   useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+    let cancelled = false;
+    const load = async () => {
+      const data = await loadTasks();
+      if (data && !cancelled) setTasks(data);
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadTasks]);
 
   const handleSortChange = (val: SortOption) => {
     setSortOption(val);

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Modal, Form } from "react-bootstrap";
 import type { MaintenanceRecord } from "./MaintenanceSection";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import { useCurrency } from "@/context/useCurrency";
 import { formatCurrency } from "@/utils/currency";
 import CurrencyInput from "@/components/CurrencyInput";
@@ -21,7 +21,7 @@ interface AttachmentInfo {
 
 const ShowMaintenanceModal: React.FC<Props> = ({
   show,
-  handleClose,
+  handleClose: onClose,
   maintenanceRecord,
   handleDeleteMaintenance,
   handleUpdateMaintenance,
@@ -59,17 +59,19 @@ const ShowMaintenanceModal: React.FC<Props> = ({
     if (show) loadAttachments();
   }, [show, maintenanceRecord.id]);
 
-  useEffect(() => {
-    if (show) {
-      setEditDescription(maintenanceRecord.description);
-      setEditDate(maintenanceRecord.date);
-      setEditCost(String(maintenanceRecord.cost));
-      setEditNotes(maintenanceRecord.notes);
-    } else {
-      setEditing(false);
-      setSaveError("");
-    }
-  }, [show, maintenanceRecord]);
+  const handleStartEdit = () => {
+    setEditDescription(maintenanceRecord.description);
+    setEditDate(maintenanceRecord.date);
+    setEditCost(String(maintenanceRecord.cost));
+    setEditNotes(maintenanceRecord.notes);
+    setEditing(true);
+  };
+
+  const handleClose = () => {
+    setEditing(false);
+    setSaveError("");
+    onClose();
+  };
 
   const handleDeleteAttachment = async (fileId: number) => {
     if (!window.confirm("Delete attachment?")) return;
@@ -334,7 +336,7 @@ const ShowMaintenanceModal: React.FC<Props> = ({
             </>
           ) : (
             <>
-              <Button variant="secondary" onClick={() => setEditing(true)}>
+              <Button variant="secondary" onClick={handleStartEdit}>
                 <i className="bi bi-pencil me-1"></i>Edit
               </Button>
               <Button variant="primary" onClick={handleClose}>
