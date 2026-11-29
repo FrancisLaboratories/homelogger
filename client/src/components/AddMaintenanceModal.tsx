@@ -65,16 +65,18 @@ const AddMaintenanceModal: React.FC<AddMaintenanceModalProps> = ({
 
     const attachmentIds: number[] = [];
 
+    // Keep uploads sequential to limit concurrent requests.
     for (const file of files) {
       try {
         const formData = new FormData();
         formData.append("file", file);
         formData.append("userID", "1");
 
-        const uploadResp = await fetch(`${SERVER_URL}/files/upload`, {
+        const uploadRequest = fetch(`${SERVER_URL}/files/upload`, {
           method: "POST",
           body: formData,
         });
+        const uploadResp = await uploadRequest; // NOSONAR
 
         if (!uploadResp.ok) {
           console.error("Failed to upload attachment", file.name);
@@ -82,8 +84,8 @@ const AddMaintenanceModal: React.FC<AddMaintenanceModalProps> = ({
         }
 
         const uploadData: { id: number; originalName?: string } =
-          await uploadResp.json();
-        if (uploadData && uploadData.id) {
+          await uploadResp.json(); // NOSONAR
+        if (uploadData?.id) {
           attachmentIds.push(uploadData.id);
         }
       } catch (err) {
@@ -188,8 +190,8 @@ const AddMaintenanceModal: React.FC<AddMaintenanceModalProps> = ({
           </Form.Group>
           {errors.length > 0 && (
             <div style={{ color: "red", marginTop: "8px" }}>
-              {errors.map((e, idx) => (
-                <div key={idx}>{e}</div>
+              {errors.map((e) => (
+                <div key={e}>{e}</div>
               ))}
             </div>
           )}

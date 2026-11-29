@@ -38,6 +38,10 @@ const (
 	missingSpaceTypeQueryError     = "Missing required query parameter: spaceType for Space reference"
 	missingApplianceIDQueryError   = "Missing required query parameter: applianceId for Appliance reference"
 	invalidApplianceIDFormatError  = "Invalid applianceId format"
+	demoLastResetPath              = "./data/demo_last_reset"
+	demoUploadsDirectory           = "demo-uploads"
+	uploadsPath                    = "./data/uploads"
+	gormConnectionError            = "Error connecting GORM to db"
 )
 
 func main() {
@@ -104,7 +108,7 @@ func main() {
 		}
 		// record initial demo seed time
 		_ = os.MkdirAll("./data", 0755)
-		_ = os.WriteFile("./data/demo_last_reset", []byte(strconv.FormatInt(time.Now().Unix(), 10)), 0644)
+		_ = os.WriteFile(demoLastResetPath, []byte(strconv.FormatInt(time.Now().Unix(), 10)), 0644)
 	}
 
 	// If demo mode, start a background checker that resets demo data every 10 minutes.
@@ -135,7 +139,7 @@ func main() {
 			}
 
 			// Remove demo uploads folder
-			demoUploadsPath := filepath.Join("./data/uploads", "demo-uploads")
+			demoUploadsPath := filepath.Join(uploadsPath, demoUploadsDirectory)
 			if err := os.RemoveAll(demoUploadsPath); err != nil {
 				errs = append(errs, fmt.Sprintf("remove demo uploads: %v", err))
 			}
@@ -157,7 +161,7 @@ func main() {
 			}
 
 			// update timestamp file
-			if err := os.WriteFile("./data/demo_last_reset", []byte(strconv.FormatInt(time.Now().Unix(), 10)), 0644); err != nil {
+			if err := os.WriteFile(demoLastResetPath, []byte(strconv.FormatInt(time.Now().Unix(), 10)), 0644); err != nil {
 				errs = append(errs, fmt.Sprintf("write timestamp: %v", err))
 			}
 
@@ -171,7 +175,7 @@ func main() {
 			ticker := time.NewTicker(1 * time.Minute)
 			defer ticker.Stop()
 			for range ticker.C {
-				data, err := os.ReadFile("./data/demo_last_reset")
+				data, err := os.ReadFile(demoLastResetPath)
 				var last int64 = 0
 				if err == nil {
 					if v, err2 := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 64); err2 == nil {
@@ -236,7 +240,7 @@ func main() {
 		// Connect to gorm
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		// Get all appliances
@@ -253,7 +257,7 @@ func main() {
 		// Connect to gorm
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		// Get the appliance details from the body
@@ -295,7 +299,7 @@ func main() {
 		// Connect to gorm
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		// Get the id from the URL
@@ -352,7 +356,7 @@ func main() {
 		// Connect to gorm
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		// Get the id from the URL
@@ -377,7 +381,7 @@ func main() {
 		// Connect to gorm
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		// Get the id from the URL
@@ -748,9 +752,9 @@ func main() {
 
 		// Save the file to the server with the id as the file name.
 		// If demo mode is enabled, save under a demo-uploads subfolder.
-		uploadsBase := "./data/uploads"
+		uploadsBase := uploadsPath
 		if demoMode {
-			uploadsBase = filepath.Join(uploadsBase, "demo-uploads")
+			uploadsBase = filepath.Join(uploadsBase, demoUploadsDirectory)
 		}
 		// Ensure the uploads directory exists
 		if err := os.MkdirAll(uploadsBase, 0755); err != nil {
@@ -892,7 +896,7 @@ func main() {
 		// Connect to gorm
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		// Get optional filters
@@ -916,7 +920,7 @@ func main() {
 	api.Post("/notes/add", func(c fiber.Ctx) error {
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		var body struct {
@@ -951,7 +955,7 @@ func main() {
 
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		note, err := database.GetNote(db, uint(idUint))
@@ -978,7 +982,7 @@ func main() {
 
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		updated, err := database.UpdateNote(db, uint(idUint), body.Title, body.Body)
@@ -998,7 +1002,7 @@ func main() {
 
 		db, err := database.ConnectGorm()
 		if err != nil {
-			return c.SendString("Error connecting GORM to db")
+			return c.SendString(gormConnectionError)
 		}
 
 		err = database.DeleteNote(db, uint(idUint))
@@ -1364,7 +1368,7 @@ func main() {
 				return
 			}
 
-			uploadsRoot := "./data/uploads"
+			uploadsRoot := uploadsPath
 			_ = filepath.Walk(uploadsRoot, func(path string, info os.FileInfo, err error) error {
 				if err != nil || info.IsDir() {
 					return err
@@ -1453,7 +1457,7 @@ func main() {
 
 	// Remove demo uploads folder if demo mode
 	if demoMode {
-		demoUploadsPath := filepath.Join("./data/uploads", "demo-uploads")
+		demoUploadsPath := filepath.Join(uploadsPath, demoUploadsDirectory)
 		if err := os.RemoveAll(demoUploadsPath); err != nil {
 			fmt.Printf("Error removing demo uploads %s: %v\n", demoUploadsPath, err)
 		} else {
