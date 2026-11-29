@@ -328,10 +328,14 @@ const TasksSection: React.FC<TasksSectionProps> = ({
           value={quickLabel}
           onChange={(e) => setQuickLabel(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") handleQuickAdd();
+            if (e.key === "Enter") void handleQuickAdd();
           }}
         />
-        <Button variant="outline-secondary" size="sm" onClick={handleQuickAdd}>
+        <Button
+          variant="outline-secondary"
+          size="sm"
+          onClick={() => void handleQuickAdd()}
+        >
           <i className="bi bi-plus-lg" aria-hidden="true" />
         </Button>
       </div>

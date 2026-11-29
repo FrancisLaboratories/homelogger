@@ -48,7 +48,7 @@ const NotesSection: React.FC<NotesSectionProps> = ({
         console.error("Failed to load notes", e);
       }
     };
-    load();
+    void load();
   }, [applianceId, spaceType]);
 
   const persist = (next: NoteItem[]) => setNotes(next);
@@ -74,7 +74,7 @@ const NotesSection: React.FC<NotesSectionProps> = ({
   };
 
   const handleView = (n: NoteItem) => {
-    (async () => {
+    void (async () => {
       try {
         const resp = await fetch(`${SERVER_URL}/notes/${n.id}`);
         if (resp.ok) {
@@ -112,7 +112,7 @@ const NotesSection: React.FC<NotesSectionProps> = ({
       return;
     }
 
-    (async () => {
+    void (async () => {
       try {
         if (mode === "edit" && editing) {
           const resp = await fetch(`${SERVER_URL}/notes/update/${editing.id}`, {
@@ -285,7 +285,7 @@ const NotesSection: React.FC<NotesSectionProps> = ({
                 <Button
                   variant="danger"
                   onClick={() => {
-                    handleDelete(viewing.id);
+                    void handleDelete(viewing.id);
                     setShowModal(false);
                     setViewing(null);
                   }}

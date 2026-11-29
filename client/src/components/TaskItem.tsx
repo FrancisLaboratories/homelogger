@@ -111,7 +111,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
             type="checkbox"
             checked={task.checked}
             onChange={() => {
-              if (task.checked) handleUncomplete();
+              if (task.checked) void handleUncomplete();
               else setShowCompleteModal(true);
             }}
             style={{ cursor: "pointer", width: "16px", height: "16px" }}
