@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Card, Table } from "react-bootstrap";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import AddRepairModal from "@/components/AddRepairModal";
 import ShowRepairModal from "@/components/ShowRepairModal";
 import { useCurrency } from "@/context/useCurrency";

@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import { useCurrency } from "@/context/useCurrency";
 import CurrencyInput from "@/components/CurrencyInput";
 import type {
@@ -20,7 +20,7 @@ interface AddMaintenanceModalProps {
 
 const AddMaintenanceModal: React.FC<AddMaintenanceModalProps> = ({
   show,
-  handleClose,
+  handleClose: onClose,
   handleSave,
   applianceId,
   referenceType,
@@ -35,15 +35,15 @@ const AddMaintenanceModal: React.FC<AddMaintenanceModalProps> = ({
   const [errors, setErrors] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (!show) {
-      setDescription("");
-      setDate("");
-      setCost("0");
-      setNotes("");
-      setFiles([]);
-    }
-  }, [show]);
+  const handleClose = () => {
+    setDescription("");
+    setDate("");
+    setCost("0");
+    setNotes("");
+    setFiles([]);
+    setErrors([]);
+    onClose();
+  };
 
   const handleSubmit = async () => {
     setErrors([]);

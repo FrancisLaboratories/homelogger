@@ -1,7 +1,7 @@
 import React, { useContext } from "react";
 import { Nav, Navbar } from "react-bootstrap";
 import { Link, useLocation } from "react-router";
-import { DemoContext } from "@/context/DemoContext";
+import { DemoContext } from "@/context/DemoContextValue";
 
 const MyNavbar: React.FC = () => {
   const location = useLocation();

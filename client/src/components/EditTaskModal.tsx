@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Button, Modal } from "react-bootstrap";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import type { Task } from "./TasksSection";
 import TaskForm from "./TaskForm";
 import { validateTaskValues, buildTaskBody } from "./taskHelpers";
@@ -15,38 +15,49 @@ interface EditTaskModalProps {
 
 const EditTaskModal: React.FC<EditTaskModalProps> = ({
   show,
-  onHide,
+  onHide: onClose,
   task,
   onSave,
 }) => {
-  const [label, setLabel] = useState("");
-  const [notes, setNotes] = useState("");
-  const [priority, setPriority] = useState("");
-  const [dueDate, setDueDate] = useState("");
-  const [estimatedCost, setEstimatedCost] = useState("");
-  const [isRecurring, setIsRecurring] = useState(false);
-  const [recurrenceInterval, setRecurrenceInterval] = useState(1);
-  const [recurrenceUnit, setRecurrenceUnit] = useState("months");
-  const [recurrenceMode, setRecurrenceMode] = useState("completion_date");
+  const [label, setLabel] = useState(task?.label ?? "");
+  const [notes, setNotes] = useState(task?.notes ?? "");
+  const [priority, setPriority] = useState(task?.priority ?? "");
+  const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
+  const [estimatedCost, setEstimatedCost] = useState(
+    task?.estimatedCost == null ? "" : String(task.estimatedCost),
+  );
+  const [isRecurring, setIsRecurring] = useState(Boolean(task?.isRecurring));
+  const [recurrenceInterval, setRecurrenceInterval] = useState(
+    task?.recurrenceInterval || 1,
+  );
+  const [recurrenceUnit, setRecurrenceUnit] = useState(
+    task?.recurrenceUnit || "months",
+  );
+  const [recurrenceMode, setRecurrenceMode] = useState(
+    task?.recurrenceMode || "completion_date",
+  );
   const [errors, setErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (show && task) {
-      setLabel(task.label);
-      setNotes(task.notes || "");
-      setPriority(task.priority || "");
-      setDueDate(task.dueDate || "");
-      setEstimatedCost(
-        task.estimatedCost == null ? "" : String(task.estimatedCost),
-      );
-      setIsRecurring(Boolean(task.isRecurring));
-      setRecurrenceInterval(task.recurrenceInterval || 1);
-      setRecurrenceUnit(task.recurrenceUnit || "months");
-      setRecurrenceMode(task.recurrenceMode || "completion_date");
-      setErrors([]);
-    }
-  }, [show, task]);
+  const resetFields = (source: Task | null) => {
+    setLabel(source?.label ?? "");
+    setNotes(source?.notes ?? "");
+    setPriority(source?.priority ?? "");
+    setDueDate(source?.dueDate ?? "");
+    setEstimatedCost(
+      source?.estimatedCost == null ? "" : String(source.estimatedCost),
+    );
+    setIsRecurring(Boolean(source?.isRecurring));
+    setRecurrenceInterval(source?.recurrenceInterval || 1);
+    setRecurrenceUnit(source?.recurrenceUnit || "months");
+    setRecurrenceMode(source?.recurrenceMode || "completion_date");
+    setErrors([]);
+  };
+
+  const handleClose = () => {
+    resetFields(task);
+    onClose();
+  };
 
   const handleSubmit = async () => {
     if (!task) return;
@@ -85,7 +96,8 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
       if (!res.ok) throw new Error(await res.text());
       const updated: Task = await res.json();
       onSave(updated);
-      onHide();
+      resetFields(updated);
+      onClose();
     } catch (e) {
       setErrors([String(e)]);
     } finally {
@@ -96,7 +108,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
   if (!task) return null;
 
   return (
-    <Modal show={show} onHide={onHide}>
+    <Modal show={show} onHide={handleClose}>
       <Modal.Header closeButton>
         <Modal.Title>Edit Task</Modal.Title>
       </Modal.Header>
@@ -126,7 +138,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
         />
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>
+        <Button variant="secondary" onClick={handleClose}>
           Cancel
         </Button>
         <Button variant="primary" onClick={handleSubmit} disabled={submitting}>

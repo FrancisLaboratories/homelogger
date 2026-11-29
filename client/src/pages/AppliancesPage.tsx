@@ -4,7 +4,7 @@ import { Row } from "react-bootstrap";
 import AddApplianceModal from "@/components/AddApplianceModal";
 import ApplianceCard from "@/components/ApplianceCard";
 import BlankCard from "@/components/BlankCard";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 
 interface Appliance {
   id: number;

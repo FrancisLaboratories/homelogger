@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Modal, Form } from "react-bootstrap";
 import type { RepairRecord } from "./RepairSection";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import { useCurrency } from "@/context/useCurrency";
 import { formatCurrency } from "@/utils/currency";
 import CurrencyInput from "@/components/CurrencyInput";
@@ -22,7 +22,7 @@ interface AttachmentInfo {
 
 const ShowRepairModal: React.FC<Props> = ({
   show,
-  handleClose,
+  handleClose: onClose,
   repairRecord,
   handleDeleteRepair,
   handleUpdateRepair,
@@ -63,17 +63,19 @@ const ShowRepairModal: React.FC<Props> = ({
     if (show) loadAttachments();
   }, [show, repairRecord.id, recordName]);
 
-  useEffect(() => {
-    if (show) {
-      setEditDescription(repairRecord.description);
-      setEditDate(repairRecord.date);
-      setEditCost(String(repairRecord.cost));
-      setEditNotes(repairRecord.notes);
-    } else {
-      setEditing(false);
-      setSaveError("");
-    }
-  }, [show, repairRecord]);
+  const handleStartEdit = () => {
+    setEditDescription(repairRecord.description);
+    setEditDate(repairRecord.date);
+    setEditCost(String(repairRecord.cost));
+    setEditNotes(repairRecord.notes);
+    setEditing(true);
+  };
+
+  const handleClose = () => {
+    setEditing(false);
+    setSaveError("");
+    onClose();
+  };
 
   const handleDeleteAttachment = async (fileId: number) => {
     if (!window.confirm("Delete attachment?")) return;
@@ -339,7 +341,7 @@ const ShowRepairModal: React.FC<Props> = ({
             </>
           ) : (
             <>
-              <Button variant="secondary" onClick={() => setEditing(true)}>
+              <Button variant="secondary" onClick={handleStartEdit}>
                 <i className="bi bi-pencil me-1"></i>Edit
               </Button>
               <Button variant="primary" onClick={handleClose}>

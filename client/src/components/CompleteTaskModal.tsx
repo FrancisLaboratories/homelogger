@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
-import { SERVER_URL } from "@/context/DemoContext";
+import { SERVER_URL } from "@/config";
 import { useCurrency } from "@/context/useCurrency";
 import type { Task } from "./TasksSection";
 import CurrencyInput from "@/components/CurrencyInput";
@@ -12,32 +12,36 @@ interface CompleteTaskModalProps {
   onComplete: (updatedTask: Task) => void;
 }
 
+function getToday(): string {
+  return new Date().toISOString().split("T")[0];
+}
+
 const CompleteTaskModal: React.FC<CompleteTaskModalProps> = ({
   show,
-  onHide,
+  onHide: onClose,
   task,
   onComplete,
 }) => {
   const { currency } = useCurrency();
-  const today = new Date().toISOString().split("T")[0];
-  const [completionDate, setCompletionDate] = useState(today);
+  const [completionDate, setCompletionDate] = useState(getToday);
   const [recordType, setRecordType] = useState<
     "none" | "maintenance" | "repair" | "improvement"
   >("none");
-  const [description, setDescription] = useState("");
-  const [cost, setCost] = useState("");
+  const [description, setDescription] = useState(task?.label ?? "");
+  const [cost, setCost] = useState(
+    task?.estimatedCost == null ? "" : String(task.estimatedCost),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (show && task) {
-      setCompletionDate(today);
-      setRecordType("none");
-      setDescription(task.label);
-      setCost(task.estimatedCost == null ? "" : String(task.estimatedCost));
-      setError("");
-    }
-  }, [show, task]);
+  const handleClose = () => {
+    setCompletionDate(getToday());
+    setRecordType("none");
+    setDescription(task?.label ?? "");
+    setCost(task?.estimatedCost == null ? "" : String(task.estimatedCost));
+    setError("");
+    onClose();
+  };
 
   const handleConfirm = async () => {
     if (task == null) return;
@@ -63,7 +67,7 @@ const CompleteTaskModal: React.FC<CompleteTaskModalProps> = ({
       if (!res.ok) throw new Error(await res.text());
       const updated: Task = await res.json();
       onComplete(updated);
-      onHide();
+      handleClose();
     } catch (e) {
       setError(String(e));
     } finally {
@@ -74,7 +78,7 @@ const CompleteTaskModal: React.FC<CompleteTaskModalProps> = ({
   if (!task) return null;
 
   return (
-    <Modal show={show} onHide={onHide}>
+    <Modal show={show} onHide={handleClose}>
       <Modal.Header closeButton>
         <Modal.Title>Complete Task</Modal.Title>
       </Modal.Header>
@@ -165,7 +169,7 @@ const CompleteTaskModal: React.FC<CompleteTaskModalProps> = ({
         )}
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>
+        <Button variant="secondary" onClick={handleClose}>
           Cancel
         </Button>
         <Button variant="success" onClick={handleConfirm} disabled={submitting}>

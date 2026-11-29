@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
 import { useCurrency } from "@/context/useCurrency";
 import CurrencyInput from "@/components/CurrencyInput";
@@ -20,7 +20,7 @@ interface AddApplianceModalProps {
 
 const AddApplianceModal: React.FC<AddApplianceModalProps> = ({
   show,
-  handleClose,
+  handleClose: onClose,
   handleSave,
 }) => {
   const { currency } = useCurrency();
@@ -35,18 +35,18 @@ const AddApplianceModal: React.FC<AddApplianceModalProps> = ({
   const [errors, setErrors] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (!show) {
-      setApplianceName("");
-      setManufacturer("");
-      setModelNumber("");
-      setSerialNumber("");
-      setYearPurchased("");
-      setPurchasePrice("");
-      setLocation("");
-      setType("");
-    }
-  }, [show]);
+  const handleClose = () => {
+    setApplianceName("");
+    setManufacturer("");
+    setModelNumber("");
+    setSerialNumber("");
+    setYearPurchased("");
+    setPurchasePrice("");
+    setLocation("");
+    setType("");
+    setErrors([]);
+    onClose();
+  };
 
   const handleSubmit = () => {
     setErrors([]);
