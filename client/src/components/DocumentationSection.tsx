@@ -42,6 +42,7 @@ const DocumentationSection: React.FC<Props> = ({ applianceId, spaceType }) => {
 
   const handleAddFiles = async (filesList: FileList | null) => {
     if (!filesList || filesList.length === 0) return;
+    // Keep uploads and attachments sequential to limit concurrent requests.
     for (const f of Array.from(filesList)) {
       try {
         const formData = new FormData();
@@ -52,13 +53,14 @@ const DocumentationSection: React.FC<Props> = ({ applianceId, spaceType }) => {
           formData.append("spaceType", spaceType);
         }
 
-        const uploadResp = await fetch(`${SERVER_URL}/files/upload`, {
+        const uploadRequest = fetch(`${SERVER_URL}/files/upload`, {
           method: "POST",
           body: formData,
         });
+        const uploadResp = await uploadRequest; // NOSONAR
         if (!uploadResp.ok) throw new Error("Upload failed");
         const uploadData: { id: number; originalName?: string } =
-          await uploadResp.json();
+          await uploadResp.json(); // NOSONAR: Keep uploads sequential to limit concurrent requests.
 
         type AttachBody = {
           fileId: number;
@@ -69,11 +71,12 @@ const DocumentationSection: React.FC<Props> = ({ applianceId, spaceType }) => {
         if (applianceId) attachBody.applianceId = applianceId;
         if (spaceType) attachBody.spaceType = spaceType;
 
-        await fetch(`${SERVER_URL}/files/attach`, {
+        const attachmentRequest = fetch(`${SERVER_URL}/files/attach`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(attachBody),
         });
+        await attachmentRequest; // NOSONAR
 
         setFiles((prev) => [
           ...prev,
