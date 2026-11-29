@@ -26,7 +26,7 @@ export const DemoProvider = ({ children }: { children: ReactNode }) => {
         // ignore network errors
       }
     };
-    fetchHealth();
+    void fetchHealth();
     return () => {
       mounted = false;
     };

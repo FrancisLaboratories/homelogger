@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Card, Table } from "react-bootstrap";
+import { Button, Card, Table } from "react-bootstrap";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import { SERVER_URL } from "@/config";
 import AddMaintenanceModal from "@/components/AddMaintenanceModal";
@@ -69,7 +69,7 @@ const MaintenanceSection: React.FC<MaintenanceProps> = ({
       }
     };
 
-    fetchMaintenanceRecords();
+    void fetchMaintenanceRecords();
   }, [applianceId, referenceType, spaceType]);
 
   const handleShowAddModal = () => setShowAddModal(true);
@@ -145,11 +145,18 @@ const MaintenanceSection: React.FC<MaintenanceProps> = ({
             fontWeight: "bold",
           }}
         >
-          <i
-            className="bi bi-plus-square-fill"
-            style={{ fontSize: "2rem", cursor: "pointer" }}
+          <Button
+            variant="link"
+            className="p-0"
             onClick={handleShowAddModal}
-          ></i>
+            aria-label="Add maintenance record"
+          >
+            <i
+              className="bi bi-plus-square-fill"
+              style={{ fontSize: "2rem" }}
+              aria-hidden="true"
+            />
+          </Button>
           <div>
             Total Maintenance Cost: {formatCurrency(totalCost, currency)}
           </div>

@@ -56,7 +56,7 @@ const ShowMaintenanceModal: React.FC<Props> = ({
         console.error("Error loading attachments", err);
       }
     };
-    if (show) loadAttachments();
+    if (show) void loadAttachments();
   }, [show, maintenanceRecord.id]);
 
   const handleStartEdit = () => {

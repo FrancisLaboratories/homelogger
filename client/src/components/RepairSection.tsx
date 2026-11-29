@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Card, Table } from "react-bootstrap";
+import { Button, Card, Table } from "react-bootstrap";
 import { SERVER_URL } from "@/config";
 import AddRepairModal from "@/components/AddRepairModal";
 import ShowRepairModal from "@/components/ShowRepairModal";
@@ -58,7 +58,7 @@ const RepairSection: React.FC<RepairSectionProps> = ({
         console.error("Error loading repairs", err);
       }
     };
-    load();
+    void load();
   }, [applianceId, spaceType]);
 
   const handleShowAdd = () => setShowAdd(true);
@@ -123,11 +123,18 @@ const RepairSection: React.FC<RepairSectionProps> = ({
             alignItems: "center",
           }}
         >
-          <i
-            className="bi bi-plus-square-fill"
-            style={{ fontSize: "2rem", cursor: "pointer" }}
+          <Button
+            variant="link"
+            className="p-0"
             onClick={handleShowAdd}
-          ></i>
+            aria-label="Add repair record"
+          >
+            <i
+              className="bi bi-plus-square-fill"
+              style={{ fontSize: "2rem" }}
+              aria-hidden="true"
+            />
+          </Button>
           <div style={{ fontWeight: "bold" }}>
             Total Repair Cost: {formatCurrency(totalCost, currency)}
           </div>

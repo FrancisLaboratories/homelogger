@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Card, Table } from "react-bootstrap";
+import { Button, Card, Table } from "react-bootstrap";
 import { SERVER_URL } from "@/config";
 import AddRepairModal from "@/components/AddRepairModal";
 import ShowRepairModal from "@/components/ShowRepairModal";
@@ -97,13 +97,18 @@ const ImprovementSection: React.FC<ImprovementSectionProps> = ({
           className="d-flex justify-content-between align-items-center"
           style={{ fontWeight: "bold" }}
         >
-          <i
-            className="bi bi-plus-square-fill"
-            style={{ fontSize: "2rem", cursor: "pointer" }}
+          <Button
+            variant="link"
+            className="p-0"
             onClick={() => setShowAdd(true)}
-            role="button"
             aria-label="Add improvement"
-          />
+          >
+            <i
+              className="bi bi-plus-square-fill"
+              style={{ fontSize: "2rem" }}
+              aria-hidden="true"
+            />
+          </Button>
           <div>
             Total Improvement Cost: {formatCurrency(totalCost, currency)}
           </div>

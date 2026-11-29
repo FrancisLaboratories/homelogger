@@ -60,7 +60,7 @@ const ShowRepairModal: React.FC<Props> = ({
         console.error("Error loading attachments", err);
       }
     };
-    if (show) loadAttachments();
+    if (show) void loadAttachments();
   }, [show, repairRecord.id, recordName]);
 
   const handleStartEdit = () => {

@@ -37,7 +37,7 @@ const DocumentationSection: React.FC<Props> = ({ applianceId, spaceType }) => {
         console.error("Error loading docs", err);
       }
     };
-    load();
+    void load();
   }, [applianceId, spaceType]);
 
   const handleAddFiles = async (filesList: FileList | null) => {
