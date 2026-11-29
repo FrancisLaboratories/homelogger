@@ -35,10 +35,10 @@ const App: React.FC = () => {
         <main style={{ marginTop: 18 }}>
           <Suspense
             fallback={
-              <div className="d-flex justify-content-center py-4" role="status">
+              <output className="d-flex justify-content-center py-4">
                 <span className="spinner-border" aria-hidden="true" />
                 <span className="visually-hidden">Loading page…</span>
-              </div>
+              </output>
             }
           >
             <Routes>
