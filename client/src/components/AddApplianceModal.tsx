@@ -154,8 +154,8 @@ const AddApplianceModal: React.FC<AddApplianceModalProps> = ({
           </Form.Group>
           {errors.length > 0 && (
             <div style={{ color: "red", marginTop: "8px" }}>
-              {errors.map((e, idx) => (
-                <div key={idx}>{e}</div>
+              {errors.map((e) => (
+                <div key={e}>{e}</div>
               ))}
             </div>
           )}
