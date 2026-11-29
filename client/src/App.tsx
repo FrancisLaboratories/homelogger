@@ -13,7 +13,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 
 const getPageName = (p: string) => {
   if (!p || p === "/") return "Home";
-  const first = p.split("/").filter(Boolean)[0] || "Home";
+  const first = p.split("/").find(Boolean) || "Home";
   return first
     .split(/[-_]/)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
