@@ -13,7 +13,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 
 const getPageName = (p: string) => {
   if (!p || p === "/") return "Home";
-  const first = p.split("/").filter(Boolean)[0] || "Home";
+  const first = p.split("/").find(Boolean) || "Home";
   return first
     .split(/[-_]/)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
@@ -35,10 +35,10 @@ const App: React.FC = () => {
         <main style={{ marginTop: 18 }}>
           <Suspense
             fallback={
-              <div className="d-flex justify-content-center py-4" role="status">
+              <output className="d-flex justify-content-center py-4">
                 <span className="spinner-border" aria-hidden="true" />
                 <span className="visually-hidden">Loading page…</span>
-              </div>
+              </output>
             }
           >
             <Routes>
