@@ -76,6 +76,23 @@ There are also a few alternative setups in the [docker/](docker/) folder if you 
 | `demo.docker-compose.yml` | Starts the app with sample data pre-loaded so you can explore |
 | `combo.docker-compose.yml` | Builds the app client and server into a single image, similar to the image posted on Docker Hub |
 
+#### Nightly image
+
+The `francislaboratories/homelogger:nightly` image is built daily from the default branch at 09:00 UTC (4:00 AM EST / 5:00 AM EDT). Nightly builds may include changes that have not been included in a release and may be less stable. By using this image, you agree to accept the risks of using a potentially unstable build.
+
+Or, to use it with Docker Compose, change the image line to:
+
+```yaml
+image: francislaboratories/homelogger:nightly
+```
+
+Then pull and restart the container:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
 ### Option 2: Run locally (for developers)
 
 You'll need to have the following installed:
