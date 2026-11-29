@@ -64,8 +64,8 @@ function getTodayStart(): Date {
 
 function getCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
-  const match = document.cookie.match(
-    new RegExp("(?:^|; )" + name + "=([^;]*)"),
+  const match = new RegExp("(?:^|; )" + name + "=([^;]*)").exec(
+    document.cookie,
   );
   return match ? decodeURIComponent(match[1]) : null;
 }
@@ -323,6 +323,147 @@ const TasksDashboard: React.FC = () => {
   const totalActive = tasks.filter((t) => !t.checked).length;
   const totalFiltered = filtered.length;
 
+  const renderTaskGroups = () => {
+    switch (groupMode) {
+      case "none": {
+        const flat = applySort(filtered, sortOption);
+        if (flat.length === 0) return null;
+        return (
+          <ListGroup className="mb-2">
+            {flat.map((task) => (
+              <TaskItem
+                key={task.id}
+                task={task}
+                onComplete={handleComplete}
+                onDelete={handleDelete}
+                onEdit={handleEdit}
+                showSource
+                sourceLabel={getSourceLabel(task)}
+                sourceHref={getSourceHref(task)}
+              />
+            ))}
+          </ListGroup>
+        );
+      }
+      case "source": {
+        const sourceKeys = Array.from(
+          new Set(filtered.map((t) => getSourceLabel(t))),
+        ).sort((a, b) => a.localeCompare(b));
+        return sourceKeys.map((src) => {
+          const sourceTasks = applySort(
+            filtered.filter((t) => getSourceLabel(t) === src),
+            sortOption,
+          );
+          if (sourceTasks.length === 0) return null;
+          const href = getSourceHref(sourceTasks[0]);
+          return (
+            <div key={src} className="mb-3">
+              <h6 className="mb-1" style={{ fontWeight: 600 }}>
+                {href ? (
+                  <Link to={href} className="text-decoration-none">
+                    {src}
+                  </Link>
+                ) : (
+                  src
+                )}
+                <span
+                  className="ms-2 text-muted fw-normal"
+                  style={{ fontSize: "0.85rem" }}
+                >
+                  ({sourceTasks.length})
+                </span>
+              </h6>
+              <ListGroup>
+                {sourceTasks.map((task) => (
+                  <TaskItem
+                    key={task.id}
+                    task={task}
+                    onComplete={handleComplete}
+                    onDelete={handleDelete}
+                    onEdit={handleEdit}
+                  />
+                ))}
+              </ListGroup>
+            </div>
+          );
+        });
+      }
+      case "priority": {
+        const prioKeys = Object.keys(PRIORITY_ORDER).sort(
+          (a, b) => PRIORITY_ORDER[a] - PRIORITY_ORDER[b],
+        );
+        return prioKeys.map((key) => {
+          const label = key
+            ? key.charAt(0).toUpperCase() + key.slice(1)
+            : "No priority";
+          const prioTasks = applySort(
+            filtered.filter((t) => (t.priority || "") === key),
+            sortOption,
+          );
+          if (prioTasks.length === 0) return null;
+          return (
+            <div key={key || "none"} className="mb-3">
+              <h6 className="mb-1" style={{ fontWeight: 600 }}>
+                {label}
+                <span
+                  className="ms-2 text-muted fw-normal"
+                  style={{ fontSize: "0.85rem" }}
+                >
+                  ({prioTasks.length})
+                </span>
+              </h6>
+              <ListGroup>
+                {prioTasks.map((task) => (
+                  <TaskItem
+                    key={task.id}
+                    task={task}
+                    onComplete={handleComplete}
+                    onDelete={handleDelete}
+                    onEdit={handleEdit}
+                  />
+                ))}
+              </ListGroup>
+            </div>
+          );
+        });
+      }
+      default:
+        return groups.map((group) => {
+          if (group.tasks.length === 0) return null;
+          return (
+            <div key={group.label} className="mb-3">
+              <h6
+                className={`${group.headerClass} mb-1`}
+                style={{ fontWeight: 600 }}
+              >
+                {group.label}
+                <span
+                  className="ms-2 text-muted fw-normal"
+                  style={{ fontSize: "0.85rem" }}
+                >
+                  ({group.tasks.length})
+                </span>
+              </h6>
+              <ListGroup>
+                {group.tasks.map((task) => (
+                  <TaskItem
+                    key={task.id}
+                    task={task}
+                    onComplete={handleComplete}
+                    onDelete={handleDelete}
+                    onEdit={handleEdit}
+                    showSource
+                    sourceLabel={getSourceLabel(task)}
+                    sourceHref={getSourceHref(task)}
+                  />
+                ))}
+              </ListGroup>
+            </div>
+          );
+        });
+    }
+  };
+
   return (
     <div>
       <div className="d-flex align-items-center justify-content-between mb-3">
@@ -429,144 +570,7 @@ const TasksDashboard: React.FC = () => {
             : "No tasks match the current filter."}
         </div>
       )}
-      {groupMode === "none"
-        ? (() => {
-            const flat = applySort(filtered, sortOption);
-            if (flat.length === 0) return null;
-            return (
-              <ListGroup className="mb-2">
-                {flat.map((task) => (
-                  <TaskItem
-                    key={task.id}
-                    task={task}
-                    onComplete={handleComplete}
-                    onDelete={handleDelete}
-                    onEdit={handleEdit}
-                    showSource
-                    sourceLabel={getSourceLabel(task)}
-                    sourceHref={getSourceHref(task)}
-                  />
-                ))}
-              </ListGroup>
-            );
-          })()
-        : groupMode === "source"
-          ? (() => {
-              const sourceKeys = Array.from(
-                new Set(filtered.map((t) => getSourceLabel(t))),
-              ).sort((a, b) => a.localeCompare(b));
-              return sourceKeys.map((src) => {
-                const sourceTasks = applySort(
-                  filtered.filter((t) => getSourceLabel(t) === src),
-                  sortOption,
-                );
-                if (sourceTasks.length === 0) return null;
-                const href = getSourceHref(sourceTasks[0]);
-                return (
-                  <div key={src} className="mb-3">
-                    <h6 className="mb-1" style={{ fontWeight: 600 }}>
-                      {href ? (
-                        <Link to={href} className="text-decoration-none">
-                          {src}
-                        </Link>
-                      ) : (
-                        src
-                      )}
-                      <span
-                        className="ms-2 text-muted fw-normal"
-                        style={{ fontSize: "0.85rem" }}
-                      >
-                        ({sourceTasks.length})
-                      </span>
-                    </h6>
-                    <ListGroup>
-                      {sourceTasks.map((task) => (
-                        <TaskItem
-                          key={task.id}
-                          task={task}
-                          onComplete={handleComplete}
-                          onDelete={handleDelete}
-                          onEdit={handleEdit}
-                        />
-                      ))}
-                    </ListGroup>
-                  </div>
-                );
-              });
-            })()
-          : groupMode === "priority"
-            ? (() => {
-                const prioKeys = Object.keys(PRIORITY_ORDER).sort(
-                  (a, b) => PRIORITY_ORDER[a] - PRIORITY_ORDER[b],
-                );
-                return prioKeys.map((key) => {
-                  const label = key
-                    ? key.charAt(0).toUpperCase() + key.slice(1)
-                    : "No priority";
-                  const prioTasks = applySort(
-                    filtered.filter((t) => (t.priority || "") === key),
-                    sortOption,
-                  );
-                  if (prioTasks.length === 0) return null;
-                  return (
-                    <div key={key || "none"} className="mb-3">
-                      <h6 className="mb-1" style={{ fontWeight: 600 }}>
-                        {label}
-                        <span
-                          className="ms-2 text-muted fw-normal"
-                          style={{ fontSize: "0.85rem" }}
-                        >
-                          ({prioTasks.length})
-                        </span>
-                      </h6>
-                      <ListGroup>
-                        {prioTasks.map((task) => (
-                          <TaskItem
-                            key={task.id}
-                            task={task}
-                            onComplete={handleComplete}
-                            onDelete={handleDelete}
-                            onEdit={handleEdit}
-                          />
-                        ))}
-                      </ListGroup>
-                    </div>
-                  );
-                });
-              })()
-            : groups.map((group) => {
-                if (group.tasks.length === 0) return null;
-                return (
-                  <div key={group.label} className="mb-3">
-                    <h6
-                      className={`${group.headerClass} mb-1`}
-                      style={{ fontWeight: 600 }}
-                    >
-                      {group.label}
-                      <span
-                        className="ms-2 text-muted fw-normal"
-                        style={{ fontSize: "0.85rem" }}
-                      >
-                        ({group.tasks.length})
-                      </span>
-                    </h6>
-                    <ListGroup>
-                      {group.tasks.map((task) => (
-                        <TaskItem
-                          key={task.id}
-                          task={task}
-                          onComplete={handleComplete}
-                          onDelete={handleDelete}
-                          onEdit={handleEdit}
-                          showSource
-                          sourceLabel={getSourceLabel(task)}
-                          sourceHref={getSourceHref(task)}
-                        />
-                      ))}
-                    </ListGroup>
-                  </div>
-                );
-              })}
+      {renderTaskGroups()}
 
       <AddTaskModal
         show={showAddModal}

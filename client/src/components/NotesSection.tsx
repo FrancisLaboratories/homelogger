@@ -160,6 +160,15 @@ const NotesSection: React.FC<NotesSectionProps> = ({
     setPreview(false);
   };
 
+  let modalTitle = "Note";
+  if (mode === "add") {
+    modalTitle = "Add Note";
+  } else if (mode === "edit") {
+    modalTitle = "Edit Note";
+  } else if (viewing) {
+    modalTitle = viewing.title;
+  }
+
   return (
     <Card>
       <Card.Body>
@@ -212,15 +221,7 @@ const NotesSection: React.FC<NotesSectionProps> = ({
 
         <Modal show={showModal} onHide={closeModal} size="lg">
           <Modal.Header closeButton>
-            <Modal.Title>
-              {mode === "add"
-                ? "Add Note"
-                : mode === "edit"
-                  ? "Edit Note"
-                  : viewing
-                    ? viewing.title
-                    : "Note"}
-            </Modal.Title>
+            <Modal.Title>{modalTitle}</Modal.Title>
           </Modal.Header>
           <Modal.Body>
             {mode === "view" && viewing && (
