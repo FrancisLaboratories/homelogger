@@ -5,7 +5,7 @@ import React, {
   useState,
   useCallback,
 } from "react";
-import { Button, Form, ListGroup } from "react-bootstrap";
+import { Alert, Button, Form, ListGroup } from "react-bootstrap";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import { SERVER_URL } from "@/config";
 import { DemoContext } from "@/context/DemoContextValue";
@@ -96,6 +96,9 @@ const TasksDashboard: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>("due_asc");
   const [filterOption, setFilterOption] = useState<FilterOption>("active");
+  const [dashboardStatus, setDashboardStatus] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
   type GroupMode = "due" | "source" | "priority" | "none";
   const [groupMode, setGroupMode] = useState<GroupMode>("due");
 
@@ -126,13 +129,15 @@ const TasksDashboard: React.FC = () => {
     if (isDemoResolved && !isDemo) setCookie(name, value);
   };
 
-  const loadDashboardData = useCallback(async () => {
+  const loadDashboardData = useCallback(async (signal?: AbortSignal) => {
     try {
       const res = await fetch(
         `${SERVER_URL}/task/dashboard?includeCompleted=true`,
+        { signal },
       );
       if (!res.ok) return null;
       const data: Task[] = await res.json();
+      if (!Array.isArray(data)) return null;
 
       const applianceIds = Array.from(
         new Set(
@@ -143,7 +148,7 @@ const TasksDashboard: React.FC = () => {
       await Promise.all(
         applianceIds.map(async (id) => {
           try {
-            const r = await fetch(`${SERVER_URL}/appliances/${id}`);
+            const r = await fetch(`${SERVER_URL}/appliances/${id}`, { signal });
             if (!r.ok) return;
             const a = await r.json();
             nameMap[id] = a.applianceName || `Appliance ${id}`;
@@ -154,32 +159,32 @@ const TasksDashboard: React.FC = () => {
       );
       return { tasks: data, applianceNames: nameMap };
     } catch (e) {
+      if (signal?.aborted) return null;
       console.error("Error fetching dashboard tasks:", e);
       return null;
     }
   }, []);
 
-  const fetchTasks = useCallback(async () => {
-    const data = await loadDashboardData();
-    if (!data) return;
-    setTasks(data.tasks);
-    setApplianceNames(data.applianceNames);
-  }, [loadDashboardData]);
+  const fetchTasks = useCallback(
+    async (signal?: AbortSignal) => {
+      const data = await loadDashboardData(signal);
+      if (signal?.aborted) return;
+      if (!data) {
+        setDashboardStatus("error");
+        return;
+      }
+      setTasks(data.tasks);
+      setApplianceNames(data.applianceNames);
+      setDashboardStatus("ready");
+    },
+    [loadDashboardData],
+  );
 
   useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      const data = await loadDashboardData();
-      if (data && !cancelled) {
-        setTasks(data.tasks);
-        setApplianceNames(data.applianceNames);
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [loadDashboardData]);
+    const controller = new AbortController();
+    void Promise.resolve().then(() => fetchTasks(controller.signal));
+    return () => controller.abort();
+  }, [fetchTasks]);
 
   const handleComplete = (updated: Task) => {
     setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
@@ -543,6 +548,32 @@ const TasksDashboard: React.FC = () => {
         </Form.Select>
       </div>
 
+      {dashboardStatus === "loading" && tasks.length === 0 && (
+        <div className="text-muted mb-3" role="status">
+          Loading your tasks…
+        </div>
+      )}
+      {dashboardStatus === "error" && (
+        <Alert variant="danger" role="alert">
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span>
+              We couldn't load your tasks. Your saved tasks haven't been
+              changed.
+            </span>
+            <Button
+              variant="outline-danger"
+              size="sm"
+              onClick={() => {
+                setDashboardStatus("loading");
+                void fetchTasks();
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        </Alert>
+      )}
+
       <div className="d-flex gap-2 mb-3">
         <Form.Control
           type="text"
@@ -563,14 +594,14 @@ const TasksDashboard: React.FC = () => {
         </Button>
       </div>
 
-      {totalFiltered === 0 && (
+      {dashboardStatus === "ready" && totalFiltered === 0 && (
         <div className="text-muted">
           {filterOption === "active"
             ? "No active tasks. Great work!"
             : "No tasks match the current filter."}
         </div>
       )}
-      {renderTaskGroups()}
+      {(dashboardStatus === "ready" || tasks.length > 0) && renderTaskGroups()}
 
       <AddTaskModal
         show={showAddModal}

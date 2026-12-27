@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button, Form, Modal } from "react-bootstrap";
+import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { useCurrency } from "@/context/useCurrency";
 import CurrencyInput from "@/components/CurrencyInput";
 
@@ -15,7 +15,7 @@ interface AddApplianceModalProps {
     purchasePrice: string,
     location: string,
     type: string,
-  ) => void;
+  ) => Promise<void>;
 }
 
 const AddApplianceModal: React.FC<AddApplianceModalProps> = ({
@@ -48,7 +48,8 @@ const AddApplianceModal: React.FC<AddApplianceModalProps> = ({
     onClose();
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (isSubmitting) return;
     setErrors([]);
     const errs: string[] = [];
     if (!applianceName || applianceName.trim() === "")
@@ -59,23 +60,37 @@ const AddApplianceModal: React.FC<AddApplianceModalProps> = ({
       return;
     }
     setIsSubmitting(true);
-    handleSave(
-      applianceName,
-      manufacturer,
-      modelNumber,
-      serialNumber,
-      yearPurchased,
-      purchasePrice,
-      location,
-      type,
-    );
-    setIsSubmitting(false);
-    handleClose();
+    try {
+      await handleSave(
+        applianceName,
+        manufacturer,
+        modelNumber,
+        serialNumber,
+        yearPurchased,
+        purchasePrice,
+        location,
+        type,
+      );
+      handleClose();
+    } catch (error) {
+      setErrors([
+        error instanceof Error
+          ? error.message
+          : "We couldn't save this appliance. Your details are still here; please try again.",
+      ]);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <Modal show={show} onHide={handleClose}>
-      <Modal.Header closeButton>
+    <Modal
+      show={show}
+      onHide={handleClose}
+      backdrop={isSubmitting ? "static" : true}
+      keyboard={!isSubmitting}
+    >
+      <Modal.Header closeButton={!isSubmitting}>
         <Modal.Title>Add Appliance</Modal.Title>
       </Modal.Header>
       <Modal.Body>
@@ -153,16 +168,20 @@ const AddApplianceModal: React.FC<AddApplianceModalProps> = ({
             />
           </Form.Group>
           {errors.length > 0 && (
-            <div style={{ color: "red", marginTop: "8px" }}>
+            <Alert variant="danger" role="alert" className="mt-3 mb-0">
               {errors.map((e) => (
                 <div key={e}>{e}</div>
               ))}
-            </div>
+            </Alert>
           )}
         </Form>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={handleClose}>
+        <Button
+          variant="secondary"
+          onClick={handleClose}
+          disabled={isSubmitting}
+        >
           Close
         </Button>
         <Button

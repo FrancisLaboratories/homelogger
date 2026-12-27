@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Card, Button, Form, ListGroup, Modal } from "react-bootstrap";
+import { Alert, Card, Button, Form, ListGroup, Modal } from "react-bootstrap";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { SERVER_URL } from "@/config";
@@ -28,6 +28,8 @@ const NotesSection: React.FC<NotesSectionProps> = ({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [preview, setPreview] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -54,6 +56,7 @@ const NotesSection: React.FC<NotesSectionProps> = ({
   const persist = (next: NoteItem[]) => setNotes(next);
 
   const handleAdd = () => {
+    setSaveError("");
     setEditing(null);
     setViewing(null);
     setTitle("");
@@ -64,6 +67,7 @@ const NotesSection: React.FC<NotesSectionProps> = ({
   };
 
   const handleEdit = (n: NoteItem) => {
+    setSaveError("");
     setEditing(n);
     setViewing(n);
     setTitle(n.title);
@@ -106,48 +110,46 @@ const NotesSection: React.FC<NotesSectionProps> = ({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!title || title.trim() === "") {
-      alert("Title is required");
+      setSaveError("Title is required.");
       return;
     }
 
-    void (async () => {
-      try {
-        if (mode === "edit" && editing) {
-          const resp = await fetch(`${SERVER_URL}/notes/update/${editing.id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ title, body }),
-          });
-          if (!resp.ok) throw new Error("Update failed");
-          const updated: NoteItem = await resp.json();
-          persist(notes.map((n) => (n.id === updated.id ? updated : n)));
-        } else {
-          const payload: Record<string, unknown> = { title, body };
-          if (applianceId) payload.applianceId = applianceId;
-          if (spaceType) payload.spaceType = spaceType;
-          const resp = await fetch(`${SERVER_URL}/notes/add`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
-          if (!resp.ok) throw new Error("Add failed");
-          const added: NoteItem = await resp.json();
-          persist([...(notes || []), added]);
-        }
-      } catch (e) {
-        console.error("Error saving note", e);
-      } finally {
-        setShowModal(false);
-        setMode("view");
-        setViewing(null);
-        setEditing(null);
-        setTitle("");
-        setBody("");
-        setPreview(false);
+    if (isSaving) return;
+    setSaveError("");
+    setIsSaving(true);
+    try {
+      if (mode === "edit" && editing) {
+        const resp = await fetch(`${SERVER_URL}/notes/update/${editing.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, body }),
+        });
+        if (!resp.ok) throw new Error();
+        const updated: NoteItem = await resp.json();
+        persist(notes.map((n) => (n.id === updated.id ? updated : n)));
+      } else {
+        const payload: Record<string, unknown> = { title, body };
+        if (applianceId) payload.applianceId = applianceId;
+        if (spaceType) payload.spaceType = spaceType;
+        const resp = await fetch(`${SERVER_URL}/notes/add`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!resp.ok) throw new Error();
+        const added: NoteItem = await resp.json();
+        persist([...(notes || []), added]);
       }
-    })();
+      closeModal();
+    } catch {
+      setSaveError(
+        "We couldn't save this note. Your text is still here; please try again.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const closeModal = () => {
@@ -219,8 +221,14 @@ const NotesSection: React.FC<NotesSectionProps> = ({
           </Button>
         </div>
 
-        <Modal show={showModal} onHide={closeModal} size="lg">
-          <Modal.Header closeButton>
+        <Modal
+          show={showModal}
+          onHide={closeModal}
+          size="lg"
+          backdrop={isSaving ? "static" : true}
+          keyboard={!isSaving}
+        >
+          <Modal.Header closeButton={!isSaving}>
             <Modal.Title>{modalTitle}</Modal.Title>
           </Modal.Header>
           <Modal.Body>
@@ -271,11 +279,20 @@ const NotesSection: React.FC<NotesSectionProps> = ({
                     </ReactMarkdown>
                   </div>
                 )}
+                {saveError && (
+                  <Alert variant="danger" role="alert" className="mt-3 mb-0">
+                    {saveError}
+                  </Alert>
+                )}
               </Form>
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={closeModal}>
+            <Button
+              variant="secondary"
+              onClick={closeModal}
+              disabled={isSaving}
+            >
               Close
             </Button>
             {mode === "view" && viewing && (
@@ -296,8 +313,12 @@ const NotesSection: React.FC<NotesSectionProps> = ({
               </>
             )}
             {(mode === "edit" || mode === "add") && (
-              <Button variant="primary" onClick={handleSave}>
-                {mode === "edit" ? "Save" : "Add"}
+              <Button
+                variant="primary"
+                onClick={() => void handleSave()}
+                disabled={isSaving}
+              >
+                {isSaving ? "Saving…" : mode === "edit" ? "Save" : "Add"}
               </Button>
             )}
           </Modal.Footer>

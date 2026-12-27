@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Card, Button, Form } from "react-bootstrap";
+import { Alert, Card, Button, Form } from "react-bootstrap";
 import { SERVER_URL } from "@/config";
+import { attachUploadedFile, uploadAttachment } from "@/utils/fileAttachments";
 
 interface Props {
   applianceId?: number;
@@ -12,9 +13,17 @@ interface FileInfo {
   originalName: string;
 }
 
+interface PendingUpload {
+  file: File;
+  uploadedId?: number;
+}
+
 const DocumentationSection: React.FC<Props> = ({ applianceId, spaceType }) => {
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [uploadMessage, setUploadMessage] = useState<string>("");
+  const [uploadError, setUploadError] = useState("");
+  const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -40,58 +49,54 @@ const DocumentationSection: React.FC<Props> = ({ applianceId, spaceType }) => {
     void load();
   }, [applianceId, spaceType]);
 
-  const handleAddFiles = async (filesList: FileList | null) => {
-    if (!filesList || filesList.length === 0) return;
-    // Keep uploads and attachments sequential to limit concurrent requests.
-    for (const f of Array.from(filesList)) {
+  const processUploads = async (items: PendingUpload[]) => {
+    if (items.length === 0 || isUploading) return;
+    setIsUploading(true);
+    setUploadMessage("");
+    setUploadError("");
+    setPendingUploads(items);
+
+    const failed: PendingUpload[] = [];
+    const added: FileInfo[] = [];
+    for (const item of items) {
+      let uploadedId = item.uploadedId;
       try {
-        const formData = new FormData();
-        formData.append("file", f);
-        formData.append("userID", "1");
-
-        if (spaceType) {
-          formData.append("spaceType", spaceType);
-        }
-
-        const uploadRequest = fetch(`${SERVER_URL}/files/upload`, {
-          method: "POST",
-          body: formData,
+        const uploaded = uploadedId
+          ? { id: uploadedId, originalName: item.file.name }
+          : await uploadAttachment(item.file);
+        uploadedId = uploaded.id;
+        await attachUploadedFile(uploaded.id, { applianceId, spaceType });
+        added.push({
+          id: uploaded.id,
+          originalName: uploaded.originalName || item.file.name,
         });
-        const uploadResp = await uploadRequest; // NOSONAR
-        if (!uploadResp.ok) throw new Error("Upload failed");
-        const uploadData: { id: number; originalName?: string } =
-          await uploadResp.json(); // NOSONAR: Keep uploads sequential to limit concurrent requests.
-
-        type AttachBody = {
-          fileId: number;
-          applianceId?: number;
-          spaceType?: string;
-        };
-        const attachBody: AttachBody = { fileId: uploadData.id };
-        if (applianceId) attachBody.applianceId = applianceId;
-        if (spaceType) attachBody.spaceType = spaceType;
-
-        const attachmentRequest = fetch(`${SERVER_URL}/files/attach`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(attachBody),
-        });
-        await attachmentRequest; // NOSONAR
-
-        setFiles((prev) => [
-          ...prev,
-          {
-            id: uploadData.id,
-            originalName: uploadData.originalName || `File ${uploadData.id}`,
-          },
-        ]);
-      } catch (err) {
-        console.error("Error adding doc", err);
+      } catch {
+        failed.push({ ...item, uploadedId });
       }
     }
-    setUploadMessage("Upload successful");
+
+    if (added.length > 0) {
+      setFiles((previous) => [
+        ...previous,
+        ...added.filter(
+          (file) => !previous.some((existing) => existing.id === file.id),
+        ),
+      ]);
+    }
+    setPendingUploads(failed);
+    if (failed.length > 0) {
+      setUploadError(
+        `Couldn't attach ${failed.length} ${failed.length === 1 ? "file" : "files"}: ${failed
+          .map(({ file }) => file.name)
+          .join(", ")}. Retry to finish attaching them.`,
+      );
+    } else {
+      setUploadMessage(
+        `${added.length} ${added.length === 1 ? "document" : "documents"} attached successfully.`,
+      );
+    }
     if (fileInputRef.current) fileInputRef.current.value = "";
-    setTimeout(() => setUploadMessage(""), 3000);
+    setIsUploading(false);
   };
 
   const handleDelete = async (fileId: number) => {
@@ -143,14 +148,38 @@ const DocumentationSection: React.FC<Props> = ({ applianceId, spaceType }) => {
             ref={fileInputRef}
             type="file"
             multiple
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              handleAddFiles(e.target.files)
-            }
+            disabled={isUploading || pendingUploads.length > 0}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+              const selected = e.target.files
+                ? Array.from(e.target.files).map((file) => ({ file }))
+                : [];
+              void processUploads(selected);
+            }}
           />
-          {uploadMessage && (
-            <div style={{ color: "green", marginTop: "6px" }}>
-              {uploadMessage}
+          {isUploading && (
+            <div className="text-muted mt-2" role="status">
+              Uploading and attaching documents…
             </div>
+          )}
+          {uploadError && (
+            <Alert variant="danger" role="alert" className="mt-2 mb-0">
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span>{uploadError}</span>
+                <Button
+                  variant="outline-danger"
+                  size="sm"
+                  disabled={isUploading}
+                  onClick={() => void processUploads(pendingUploads)}
+                >
+                  {isUploading ? "Retrying…" : "Retry failed attachments"}
+                </Button>
+              </div>
+            </Alert>
+          )}
+          {uploadMessage && (
+            <Alert variant="success" role="status" className="mt-2 mb-0">
+              {uploadMessage}
+            </Alert>
           )}
         </Form.Group>
       </Card.Body>
